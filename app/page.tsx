@@ -14,8 +14,12 @@ const MotionHeading = motion(Heading);
 export default function Home() {
   const news = [
     {
-      date: "2026年3月",
-      content: "DeNA内定者インターンを修了",
+      date: "2026年7月",
+      content: "現在の部署に配属",
+    },
+    {
+      date: "2026年4月",
+      content: "DeNAに入社",
     },
     {
       date: "2025年9月",
