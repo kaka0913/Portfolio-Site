@@ -14,11 +14,19 @@ const MotionHeading = motion(Heading);
 export default function Home() {
   const news = [
     {
-      date: "2025年4月",
-      content: "Try! Swift 2025年にスタッフとして参加",
+      date: "2026年3月",
+      content: "DeNA内定者インターンを修了",
     },
     {
-      date: "2025年3月",
+      date: "2025年9月",
+      content: "iOSDC 2025のブース運営に参加し、ブースで使用するWebアプリを開発",
+    },
+    {
+      date: "2025年4月",
+      content: "Try! Swift 2025にスタッフとして参加",
+    },
+    {
+      date: "2025年2月",
       content: "DeNA内定者インターン就業開始",
     },
     {
@@ -79,21 +87,22 @@ export default function Home() {
   ];
 
   const features = [
-    "日本で80人の珍しめの苗字",
-    "大学からプログラムを始めてモバイルアプリを中心に開発に取り組む",
-    "大学3年生の頃には学生IT団体watnowの副代表として年間計画を立案し団体を運営",
-    "複数の企業での実務インターン経験あり",
-    "現在はDeNAの内定を承諾し内定者インターンとして就業中",
+    "日本に約80人しかいない珍しい苗字",
+    "滋賀県大津市出身（吹田市→市川市→大津市育ち）",
+    "大学からプログラミングを始めてモバイルアプリを中心に開発に取り組む",
+    "学生時代は学生IT団体watnowの副代表として年間計画を立案し団体を運営",
+    "DeNAの内定者インターンで未経験からバックエンド・インフラにも挑戦",
+    "複数の企業での開発現場の経験あり（スタートアップ・受託・個人受託）",
+    "現在はDeNAでヘルスケア領域の事業に従事",
     "MBTI: 幹部 (ESTJ-T)",
   ];
 
   const hobbies = [
-    "ツーリング（ #YZF-R15）",
+    "ツーリング（ #YZF-R15 #琵琶湖）",
+    "ライブ参戦（ #go!go!vanillas #ハルカミライ #Vaundy #King Gnu #髭ダン #ONE OK ROCK #ずとまよ #Tele #yutori）",
+    "アニメ（ #我々は宇宙人）",
+    "お酒（ #ビール #ハイボール）",
     "ラジオ（ #霜降り明星のANN）",
-    "ライブ参戦（ #髭ダン #King Nue #Vaundy #Tele）",
-    "美味しいコーヒーを探してカフェ巡り（#滋賀、#河原町）",
-    "旅行（ #沖縄 #北海道 #広島 #金沢 #静岡）",
-    "アニメ（ #呪術 #ヒロアカ #ジークアクス #ラザロ）",
   ];
 
   const photos = [
@@ -198,7 +207,7 @@ export default function Home() {
           </div>
           <div style={{ fontSize: '2rem' }}>
             <SplitText
-              text=" Student / Engineer "
+              text=" Engineer "
               className="text-6xl text-white/90"
               delay={100}
               animationFrom={{ opacity: 0, transform: 'translate3d(0,30px,0)' }}
@@ -233,16 +242,6 @@ export default function Home() {
                   revealDirection="center"
                 />
               </MotionHeading>
-              <motion.div variants={itemVariants}>
-                <DecryptedText
-                  text="立命館大学4年生 情報理工学部情報理工学科 SAコース"
-                  speed={150}
-                  maxIterations={20}
-                  animateOn="view"
-                  revealDirection="start"
-                  className="text-lg text-white/90"
-                />
-              </motion.div>
               <motion.div variants={itemVariants}>
                 <Flex gap="4">
                   <Link href="https://x.com/kabu0913" target="_blank">
