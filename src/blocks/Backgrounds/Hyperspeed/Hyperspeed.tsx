@@ -70,6 +70,9 @@ interface HyperspeedOptions {
 
 interface HyperspeedProps {
   effectOptions?: Partial<HyperspeedOptions>;
+  paused?: boolean;
+  // WebGL が使えず描画できないときに呼ぶ
+  onUnavailable?: () => void;
 }
 
 const defaultOptions: HyperspeedOptions = {
@@ -984,7 +987,9 @@ function resizeRendererToDisplaySize(
   const canvas = renderer.domElement;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
-  const needResize = canvas.width !== width || canvas.height !== height;
+  // canvas.width は実ピクセルなので、CSS ピクセル同士で比べる
+  const size = renderer.getSize(new THREE.Vector2());
+  const needResize = size.x !== width || size.y !== height;
   if (needResize) {
     setSize(width, height, false);
   }
@@ -1003,6 +1008,10 @@ class App {
   clock: THREE.Clock;
   assets: Record<string, any>;
   disposed: boolean;
+  ready: boolean;
+  running: boolean;
+  frameId: number | null;
+  resizeObserver: ResizeObserver;
   road: Road;
   leftCarLights: CarLights;
   rightCarLights: CarLights;
@@ -1027,8 +1036,9 @@ class App {
       antialias: false,
       alpha: true,
     });
+    // 高密度の画面では描画量が急増するため、ピクセル比は 2 までにする
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(container.offsetWidth, container.offsetHeight, false);
-    this.renderer.setPixelRatio(window.devicePixelRatio);
 
     this.composer = new EffectComposer(this.renderer);
     container.appendChild(this.renderer.domElement);
@@ -1062,6 +1072,9 @@ class App {
     this.clock = new THREE.Clock();
     this.assets = {};
     this.disposed = false;
+    this.ready = false;
+    this.running = false;
+    this.frameId = null;
 
     this.road = new Road(this, options);
     this.leftCarLights = new CarLights(
@@ -1091,17 +1104,10 @@ class App {
     this.onMouseDown = this.onMouseDown.bind(this);
     this.onMouseUp = this.onMouseUp.bind(this);
 
-    window.addEventListener("resize", this.onWindowResize.bind(this));
-  }
-
-  onWindowResize() {
-    const width = this.container.offsetWidth;
-    const height = this.container.offsetHeight;
-
-    this.renderer.setSize(width, height);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.composer.setSize(width, height);
+    // 停止中でも、大きさが変わったら描き直す
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.ready && !this.running) this.renderStill();
+    });
   }
 
   initPasses() {
@@ -1158,6 +1164,7 @@ class App {
   }
 
   init() {
+    if (this.disposed) return;
     this.initPasses();
     const options = this.options;
     this.road.init();
@@ -1180,7 +1187,10 @@ class App {
     this.container.addEventListener("mouseup", this.onMouseUp);
     this.container.addEventListener("mouseout", this.onMouseUp);
 
-    this.tick();
+    this.ready = true;
+    this.resizeObserver.observe(this.container);
+    if (this.running) this.tick();
+    else this.renderStill();
   }
 
   onMouseDown(ev: MouseEvent) {
@@ -1236,11 +1246,6 @@ class App {
     if (updateCamera) {
       this.camera.updateProjectionMatrix();
     }
-
-    if (this.options.isHyper) {
-      // Just to show it works:
-      console.log(this.options.isHyper);
-    }
   }
 
   render(delta: number) {
@@ -1249,6 +1254,48 @@ class App {
 
   dispose() {
     this.disposed = true;
+    this.stopLoop();
+    this.resizeObserver.disconnect();
+    this.container.removeEventListener("mousedown", this.onMouseDown);
+    this.container.removeEventListener("mouseup", this.onMouseUp);
+    this.container.removeEventListener("mouseout", this.onMouseUp);
+    this.composer.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
+
+  setRunning(running: boolean) {
+    if (this.disposed || running === this.running) return;
+    this.running = running;
+    if (!running) {
+      this.stopLoop();
+      return;
+    }
+    if (this.ready) {
+      // 停止していた時間を次のフレームの delta に含めない
+      this.clock.getDelta();
+      this.frameId = requestAnimationFrame(this.tick);
+    }
+  }
+
+  stopLoop() {
+    if (this.frameId !== null) cancelAnimationFrame(this.frameId);
+    this.frameId = null;
+  }
+
+  renderStill() {
+    this.syncSize();
+    this.update(0);
+    this.render(0);
+  }
+
+  syncSize() {
+    if (resizeRendererToDisplaySize(this.renderer, this.setSize)) {
+      const canvas = this.renderer.domElement;
+      this.camera.aspect = canvas.clientWidth / canvas.clientHeight;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   setSize(width: number, height: number, updateStyles: boolean) {
@@ -1256,25 +1303,28 @@ class App {
   }
 
   tick() {
-    if (this.disposed || !this) return;
-    if (resizeRendererToDisplaySize(this.renderer, this.setSize)) {
-      const canvas = this.renderer.domElement;
-      this.camera.aspect = canvas.clientWidth / canvas.clientHeight;
-      this.camera.updateProjectionMatrix();
-    }
+    if (this.disposed || !this.running) return;
+    this.syncSize();
     const delta = this.clock.getDelta();
     this.render(delta);
     this.update(delta);
-    requestAnimationFrame(this.tick);
+    this.frameId = requestAnimationFrame(this.tick);
   }
 }
 
-const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
+const Hyperspeed: FC<HyperspeedProps> = ({
+  effectOptions = {},
+  paused = false,
+  onUnavailable,
+}) => {
   const mergedOptions: HyperspeedOptions = {
     ...defaultOptions,
     ...effectOptions,
   };
   const hyperspeed = useRef<HTMLDivElement>(null);
+  const appRef = useRef<App | null>(null);
+  const pausedRef = useRef(paused);
+  const visibleRef = useRef(true);
 
   useEffect(() => {
     const container = hyperspeed.current;
@@ -1284,13 +1334,39 @@ const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
       mergedOptions.distortion = distortions[mergedOptions.distortion];
     }
 
-    const myApp = new App(container, mergedOptions);
-    myApp.loadAssets().then(myApp.init);
+    let app: App;
+    try {
+      app = new App(container, mergedOptions);
+    } catch (error) {
+      console.warn("Hyperspeed を描画できません", error);
+      onUnavailable?.();
+      return;
+    }
+    appRef.current = app;
+    app.setRunning(!pausedRef.current);
+    app.loadAssets().then(app.init);
 
+    // 画面外にスクロールしている間は描画しない
+    const observer = new IntersectionObserver(([entry]) => {
+      visibleRef.current = entry.isIntersecting;
+      app.setRunning(!pausedRef.current && entry.isIntersecting);
+    });
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
+      app.dispose();
+      appRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <div id="lights" ref={hyperspeed}></div>;
+  useEffect(() => {
+    pausedRef.current = paused;
+    appRef.current?.setRunning(!paused && visibleRef.current);
+  }, [paused]);
+
+  return <div id="lights" ref={hyperspeed} aria-hidden="true"></div>;
 };
 
 export default Hyperspeed;

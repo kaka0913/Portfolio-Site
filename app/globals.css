@@ -23,11 +23,6 @@ body {
   min-height: 100vh;
 }
 
-#__next {
-  background-color: var(--background-color);
-  min-height: 100vh;
-}
-
 /* スクロールバーのスタイリング */
 ::-webkit-scrollbar {
   width: 10px;
@@ -48,4 +43,101 @@ body {
   body {
     height: -webkit-fill-available;
   }
+}
+
+/* ヒーロー */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+}
+
+.hero-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  padding: 0 1rem;
+  text-align: center;
+  /* 文字の帯が背景の長押し（加速）を遮らないようにする */
+  pointer-events: none;
+}
+
+.hero-name {
+  font-size: clamp(2.5rem, 1rem + 6vw, 4rem);
+  font-weight: 400;
+  line-height: 1.2;
+  margin-bottom: 1.5rem;
+}
+
+.hero-role {
+  font-size: clamp(1.5rem, 1rem + 2vw, 2rem);
+}
+
+.hero .hero-pause {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+}
+
+/* 本文 */
+.section {
+  background: rgba(17, 17, 19, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+.plain-list {
+  list-style: none;
+}
+
+.body-text {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.section .social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: white;
+}
+
+.skill {
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.skill-icon {
+  object-fit: contain;
+}
+
+.news-date {
+  min-width: 100px;
+  flex-shrink: 0;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(0.5rem, 3vw, 1.5rem);
+  justify-items: center;
+}
+
+.photo {
+  position: relative;
+  width: 100%;
+  max-width: 250px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.2);
+}
+
+.photo img {
+  object-fit: cover;
 }
