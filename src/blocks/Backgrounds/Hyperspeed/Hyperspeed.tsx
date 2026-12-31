@@ -1317,10 +1317,6 @@ const Hyperspeed: FC<HyperspeedProps> = ({
   paused = false,
   onUnavailable,
 }) => {
-  const mergedOptions: HyperspeedOptions = {
-    ...defaultOptions,
-    ...effectOptions,
-  };
   const hyperspeed = useRef<HTMLDivElement>(null);
   const appRef = useRef<App | null>(null);
   const pausedRef = useRef(paused);
@@ -1330,13 +1326,15 @@ const Hyperspeed: FC<HyperspeedProps> = ({
     const container = hyperspeed.current;
     if (!container) return;
 
-    if (typeof mergedOptions.distortion === "string") {
-      mergedOptions.distortion = distortions[mergedOptions.distortion];
+    // 背景はマウント時の設定で一度だけ組み立てる
+    const options: HyperspeedOptions = { ...defaultOptions, ...effectOptions };
+    if (typeof options.distortion === "string") {
+      options.distortion = distortions[options.distortion];
     }
 
     let app: App;
     try {
-      app = new App(container, mergedOptions);
+      app = new App(container, options);
     } catch (error) {
       console.warn("Hyperspeed を描画できません", error);
       onUnavailable?.();

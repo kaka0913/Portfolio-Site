@@ -53,7 +53,5 @@ export function AnimatedName({ text }: { text: string }) {
   const reduceMotion = usePrefersReducedMotion();
   if (reduceMotion) return text;
 
-  return (
-    <DecryptedText text={text} speed={150} maxIterations={20} animateOn="view" revealDirection="center" />
-  );
+  return <DecryptedText text={text} speed={150} maxIterations={20} />;
 }
