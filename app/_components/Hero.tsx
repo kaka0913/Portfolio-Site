@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { IconButton } from "@radix-ui/themes";
 import { PauseIcon, PlayIcon } from "@radix-ui/react-icons";
-import SplitText from "@blocks/TextAnimations/SplitText/SplitText";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 // three.js は大きく WebGL が必要なため、本文の表示を待たせないようにクライアントで後から読み込む
@@ -46,25 +44,27 @@ const effectOptions = {
   },
 };
 
-function HeroText({ text, reduceMotion, offset }: { text: string; reduceMotion: boolean; offset: number }) {
-  if (reduceMotion) return text;
+// 文字の表示を先に済ませてから、重い3D背景を読み込む
+function useIdle() {
+  const [idle, setIdle] = useState(false);
 
-  return (
-    <span aria-hidden="true">
-      <SplitText
-        text={text}
-        delay={100}
-        animationFrom={{ opacity: 0, transform: `translate3d(0,${offset}px,0)` }}
-        animationTo={{ opacity: 1, transform: "translate3d(0,0,0)" }}
-        threshold={0.2}
-        rootMargin="-50px"
-      />
-    </span>
-  );
+  useEffect(() => {
+    const start = () => setIdle(true);
+    // Safari は requestIdleCallback に対応していない
+    if (typeof window.requestIdleCallback !== "function") {
+      const timer = setTimeout(start, 200);
+      return () => clearTimeout(timer);
+    }
+    const handle = window.requestIdleCallback(start, { timeout: 2000 });
+    return () => window.cancelIdleCallback(handle);
+  }, []);
+
+  return idle;
 }
 
 export default function Hero({ name, role }: { name: string; role: string }) {
   const reduceMotion = usePrefersReducedMotion();
+  const idle = useIdle();
   // null の間は OS の「視差効果を減らす」設定に従う
   const [userPaused, setUserPaused] = useState<boolean | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -72,31 +72,26 @@ export default function Hero({ name, role }: { name: string; role: string }) {
 
   return (
     <header className="hero">
-      <Hyperspeed
-        effectOptions={effectOptions}
-        paused={paused}
-        onUnavailable={() => setUnavailable(true)}
-      />
+      {idle && (
+        <Hyperspeed
+          effectOptions={effectOptions}
+          paused={paused}
+          onUnavailable={() => setUnavailable(true)}
+        />
+      )}
       <div className="hero-text">
-        <h1 className="hero-name" aria-label={name}>
-          <HeroText text={name} reduceMotion={reduceMotion} offset={50} />
-        </h1>
-        <p className="hero-role" aria-label={role}>
-          <HeroText text={role} reduceMotion={reduceMotion} offset={30} />
-        </p>
+        <h1 className="hero-name">{name}</h1>
+        <p className="hero-role">{role}</p>
       </div>
       {!unavailable && (
-        <IconButton
+        <button
+          type="button"
           className="hero-pause"
-          size="3"
-          variant="soft"
-          color="gray"
-          radius="full"
           aria-label={paused ? "背景のアニメーションを再生" : "背景のアニメーションを停止"}
           onClick={() => setUserPaused(!paused)}
         >
-          {paused ? <PlayIcon /> : <PauseIcon />}
-        </IconButton>
+          {paused ? <PlayIcon aria-hidden="true" /> : <PauseIcon aria-hidden="true" />}
+        </button>
       )}
     </header>
   );

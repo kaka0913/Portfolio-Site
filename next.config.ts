@@ -9,8 +9,7 @@ const directives: Record<string, string[]> = {
   // 静的生成ではリクエストごとの nonce を付けられないため、Next.js のインラインスクリプトは 'unsafe-inline' で許可する
   "script-src": ["'self'", "'unsafe-inline'"],
   "style-src": ["'self'", "'unsafe-inline'"],
-  // data: は Hyperspeed の SMAA 用テクスチャ
-  "img-src": ["'self'", "data:", "blob:"],
+  "img-src": ["'self'", "blob:"],
   "font-src": ["'self'"],
   "connect-src": ["'self'"],
   "frame-src": ["'none'"],
