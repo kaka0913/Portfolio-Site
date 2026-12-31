@@ -47,7 +47,7 @@ const SplitText: React.FC<SplitTextProps> = ({
   const words = text.split(" ").map((word) => word.split(""));
   const letters = words.flat();
   const [inView, setInView] = useState(false);
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
   const animatedCount = useRef(0);
 
   useEffect(() => {
@@ -92,7 +92,7 @@ const SplitText: React.FC<SplitTextProps> = ({
   );
 
   return (
-    <p
+    <span
       ref={ref}
       className={`split-parent ${className}`}
       style={{
@@ -126,12 +126,14 @@ const SplitText: React.FC<SplitTextProps> = ({
               </AnimatedSpan>
             );
           })}
-          <span style={{ display: "inline-block", width: "0.3em" }}>
-            &nbsp;
-          </span>
+          {wordIndex < words.length - 1 && (
+            <span style={{ display: "inline-block", width: "0.3em" }}>
+              &nbsp;
+            </span>
+          )}
         </span>
       ))}
-    </p>
+    </span>
   );
 };
 
