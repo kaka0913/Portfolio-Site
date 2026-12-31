@@ -11,11 +11,13 @@ import {
   EffectComposer,
   EffectPass,
   RenderPass,
-  SMAAEffect,
-  SMAAPreset,
 } from "postprocessing";
 
 import "./Hyperspeed.css";
+
+// 光がぼけた映像なので、高密度の画面でも実解像度では描かない
+const MAX_PIXEL_RATIO = 1.25;
+const FRAME_INTERVAL_MS = 1000 / 60;
 
 interface Distortion {
   uniforms: Record<string, { value: any }>;
@@ -1006,11 +1008,12 @@ class App {
   renderPass!: RenderPass;
   bloomPass!: EffectPass;
   clock: THREE.Clock;
-  assets: Record<string, any>;
   disposed: boolean;
   ready: boolean;
   running: boolean;
   frameId: number | null;
+  nextFrameAt: number;
+  needsResize: boolean;
   resizeObserver: ResizeObserver;
   road: Road;
   leftCarLights: CarLights;
@@ -1036,11 +1039,11 @@ class App {
       antialias: false,
       alpha: true,
     });
-    // 高密度の画面では描画量が急増するため、ピクセル比は 2 までにする
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     this.renderer.setSize(container.offsetWidth, container.offsetHeight, false);
 
-    this.composer = new EffectComposer(this.renderer);
+    // 輪郭のなめらかさは後処理ではなく GPU のマルチサンプリングで出す
+    this.composer = new EffectComposer(this.renderer, { multisampling: 2 });
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(
@@ -1070,11 +1073,12 @@ class App {
     };
 
     this.clock = new THREE.Clock();
-    this.assets = {};
     this.disposed = false;
     this.ready = false;
     this.running = false;
     this.frameId = null;
+    this.nextFrameAt = 0;
+    this.needsResize = true;
 
     this.road = new Road(this, options);
     this.leftCarLights = new CarLights(
@@ -1106,6 +1110,7 @@ class App {
 
     // 停止中でも、大きさが変わったら描き直す
     this.resizeObserver = new ResizeObserver(() => {
+      this.needsResize = true;
       if (this.ready && !this.running) this.renderStill();
     });
   }
@@ -1117,50 +1122,14 @@ class App {
       new BloomEffect({
         luminanceThreshold: 0.2,
         luminanceSmoothing: 0,
-        resolutionScale: 1,
+        mipmapBlur: true,
+        radius: 0.4,
+        levels: 4,
       }),
     );
-
-    const smaaPass = new EffectPass(
-      this.camera,
-      new SMAAEffect({
-        preset: SMAAPreset.MEDIUM,
-      }),
-    );
-    this.renderPass.renderToScreen = false;
-    this.bloomPass.renderToScreen = false;
-    smaaPass.renderToScreen = true;
 
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloomPass);
-    this.composer.addPass(smaaPass);
-  }
-
-  loadAssets(): Promise<void> {
-    const assets = this.assets;
-    return new Promise((resolve) => {
-      const manager = new THREE.LoadingManager(resolve);
-
-      const searchImage = new Image();
-      const areaImage = new Image();
-      assets.smaa = {};
-
-      searchImage.addEventListener("load", function () {
-        assets.smaa.search = this;
-        manager.itemEnd("smaa-search");
-      });
-
-      areaImage.addEventListener("load", function () {
-        assets.smaa.area = this;
-        manager.itemEnd("smaa-area");
-      });
-
-      manager.itemStart("smaa-search");
-      manager.itemStart("smaa-area");
-
-      searchImage.src = SMAAEffect.searchImageDataURL;
-      areaImage.src = SMAAEffect.areaImageDataURL;
-    });
   }
 
   init() {
@@ -1189,7 +1158,7 @@ class App {
 
     this.ready = true;
     this.resizeObserver.observe(this.container);
-    if (this.running) this.tick();
+    if (this.running) this.frameId = requestAnimationFrame(this.tick);
     else this.renderStill();
   }
 
@@ -1291,6 +1260,9 @@ class App {
   }
 
   syncSize() {
+    // 大きさの読み取りはレイアウト計算を伴うため、変化があったときだけ行う
+    if (!this.needsResize) return;
+    this.needsResize = false;
     if (resizeRendererToDisplaySize(this.renderer, this.setSize)) {
       const canvas = this.renderer.domElement;
       this.camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -1302,13 +1274,16 @@ class App {
     this.composer.setSize(width, height, updateStyles);
   }
 
-  tick() {
+  tick(now: number = performance.now()) {
     if (this.disposed || !this.running) return;
+    this.frameId = requestAnimationFrame(this.tick);
+    // 120Hz の画面でも描画は毎秒約60回にする。次に描く時刻を進めて、端数が積もらないようにする
+    if (now < this.nextFrameAt - 1) return;
+    this.nextFrameAt = Math.max(this.nextFrameAt + FRAME_INTERVAL_MS, now);
     this.syncSize();
     const delta = this.clock.getDelta();
     this.render(delta);
     this.update(delta);
-    this.frameId = requestAnimationFrame(this.tick);
   }
 }
 
@@ -1342,7 +1317,7 @@ const Hyperspeed: FC<HyperspeedProps> = ({
     }
     appRef.current = app;
     app.setRunning(!pausedRef.current);
-    app.loadAssets().then(app.init);
+    app.init();
 
     // 画面外にスクロールしている間は描画しない
     const observer = new IntersectionObserver(([entry]) => {
