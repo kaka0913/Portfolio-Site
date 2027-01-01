@@ -21,13 +21,6 @@ export const news = [
   { date: "2022-04", content: "立命館大学情報理工学部に入学し情報系の学習を開始" },
 ];
 
-export const skills = [
-  { name: "Swift", icon: "/icons/swift.png" },
-  { name: "Flutter", icon: "/icons/flutter.png" },
-  { name: "GO", icon: "/icons/go.png" },
-  { name: "React", icon: "/icons/react.png" },
-];
-
 export const features = [
   "日本に約80人しかいない珍しい苗字",
   "滋賀県大津市出身（吹田市→市川市→大津市育ち）",
@@ -35,8 +28,8 @@ export const features = [
   "学生時代は学生IT団体watnowの副代表として年間計画を立案し団体を運営",
   "DeNAの内定者インターンで未経験からバックエンド・インフラにも挑戦",
   "複数の企業での開発現場の経験あり（スタートアップ・受託・個人受託）",
-  "現在はDeNAでヘルスケア領域の事業に従事",
-  "MBTI: 幹部 (ESTJ-T)",
+  "現在はDeNAのヘルスケア事業で、バックエンドからフロントエンドまで開発に携わる",
+  "MBTI: 提唱者 (INFJ-T)",
 ];
 
 export const hobbies = [
