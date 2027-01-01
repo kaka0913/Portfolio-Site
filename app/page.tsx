@@ -1,7 +1,7 @@
 import { GitHubLogoIcon, TwitterLogoIcon } from "@radix-ui/react-icons";
 import Image from "next/image";
 import Hero from "./_components/Hero";
-import { features, hobbies, links, news, photos, skills } from "./profile";
+import { features, hobbies, links, news, photos } from "./profile";
 
 const formatMonth = (date: string) => {
   const [year, month] = date.split("-");
@@ -47,17 +47,6 @@ export default function Home() {
               GitHub
             </a>
           </div>
-        </Section>
-
-        <Section title="技術スタック">
-          <ul className="skills">
-            {skills.map((skill) => (
-              <li key={skill.name} className="skill">
-                <Image src={skill.icon} alt="" width={24} height={24} className="skill-icon" />
-                {skill.name}
-              </li>
-            ))}
-          </ul>
         </Section>
 
         <Section title="特徴">
